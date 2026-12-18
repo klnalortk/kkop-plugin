@@ -1,0 +1,221 @@
+# ============================================================
+# KKOP v5.1.0 配置
+# ============================================================
+
+# ---- 消息可见性 ----
+# 服主权变更、弹劾公示、接管成功等属于"管理后台事件"。
+# 默认只在服务端后台日志可见，不打扰普通玩家。
+general:
+  broadcast:
+    # false = 只进后台日志（推荐）
+    # true  = 同时全服广播
+    enabled: false
+
+# ---- 安全加固 ----
+security:
+  # 登录时强制收敛：非有效服主一律不得持有 OP。
+  # 防止被其他插件或外部途径重新加上 OP 后绕过限制。
+  force-strip-op-on-join: true
+
+  # 拦截一切 OP 类指令（op / deop / kkopop），仅"有效服主"可用。
+  # 这是 puppet-denied 之外的兜底防线。
+  block-op-commands: true
+
+  # 撤销服主（revokeOwner）时如何处理 rank —— 与架空行为对齐（D7）
+  #   keep   保留当前 rank（默认）
+  #   reset  归零为 rank0
+  #   demote 降为 rank1
+  revoke-rank: keep
+
+  # 验证码接管会话是否持久化到 takeover.yml（R1）
+  # true  = 重启后未过期的验证码仍可使用
+  # false = 旧行为，重启即失效
+  # 注意：开启后验证码以明文存盘，风险等同直接修改 players.json
+  persist-takeover-sessions: true
+
+# ---- 存储 ----
+storage:
+  # 身份数据周期性落盘的间隔（tick，20 tick = 1 秒）
+  # setRank 等只打脏标记，由此任务批量写入，避免频繁全量重写 players.json（R4）
+  # 关键操作（授予/剥夺服主、架空、公示期开始）会立即落盘，不受此值影响
+  flush-interval-ticks: 100
+
+permissions:
+  rank0:
+    nodes:
+      - "bukkit.command.help"
+      - "bukkit.command.list"
+      - "bukkit.command.me"
+      - "bukkit.command.msg"
+      - "bukkit.command.tell"
+      - "bukkit.command.w"
+      - "kkop.use"
+  rank1:
+    nodes:
+      - "bukkit.command.help"
+      - "bukkit.command.list"
+      - "bukkit.command.me"
+      - "bukkit.command.msg"
+      - "bukkit.command.tell"
+      - "bukkit.command.w"
+      - "bukkit.command.tp"
+      - "bukkit.command.teleport"
+      - "kkop.use"
+  rank2:
+    nodes:
+      - "bukkit.command.help"
+      - "bukkit.command.list"
+      - "bukkit.command.me"
+      - "bukkit.command.msg"
+      - "bukkit.command.tell"
+      - "bukkit.command.w"
+      - "bukkit.command.tp"
+      - "bukkit.command.teleport"
+      - "bukkit.command.time"
+      - "bukkit.command.weather"
+      - "bukkit.command.kill"
+      - "bukkit.command.say"
+      - "bukkit.command.title"
+      - "bukkit.command.particle"
+      - "bukkit.command.playsound"
+      - "bukkit.command.effect"
+      - "bukkit.command.enchant"
+      - "bukkit.command.scoreboard"
+      - "bukkit.command.whitelist"
+      - "kkop.use"
+  rank3:
+    nodes:
+      - "bukkit.command.*"
+      - "kkop.use"
+
+authorization:
+  puppet-denied:
+    # OP 相关（必须保留！否则 rank3 的 bukkit.command.* 会让笨服主 /op 自己夺权）
+    - "op"
+    - "deop"
+    - "kkopop"
+    - "kkops"
+    - "kkopddt"
+    - "kkTBF"
+    - "kkhup"
+    - "kkdeop"
+    - "kklctpop"
+    - "kkopmmmiaomiao"
+
+  # 高危指令：默认仅有效服主可执行。
+  # 重要：若玩家的 rank 节点里显式授权了这条命令（如 rank1 含 bukkit.command.tp），
+  #      则即使它在黑名单里也会放行 —— 这是 rank 分级生效的关键。
+  #      想让某命令"只有服主能用"，需同时确保各 rank 的 nodes 里都不含它。
+  # 高危指令：仅有效服主 + 控制台可执行
+  # （PlayerCommandPreprocessEvent 不影响控制台，故控制台天然放行）
+  # 注：op / deop / kkopop 另有兜底拦截（security.block-op-commands），
+  #     即使这里漏配也不会被非服主利用。
+  dangerous-commands:
+    # 核心危险
+    - "op"
+    - "deop"
+    - "stop"
+    - "save-all"
+    - "save-off"
+    - "save-on"
+    - "reload"
+    - "ban"
+    - "ban-ip"
+    - "pardon"
+    - "pardon-ip"
+    - "whitelist"
+    # 次高危（服主级操作）
+    - "gamemode"
+    - "give"
+    - "tp"
+    - "teleport"
+    - "execute"
+    - "gamerule"
+    - "fill"
+    - "setblock"
+    - "summon"
+    - "data"
+    - "clone"
+    - "worldborder"
+
+# 原版命令禁用表（D5：此配置现在真正生效）
+# 格式："原版命令: 替代命令"，玩家执行原版命令时会被拦截并提示替代命令。
+# 注意：不要把已被 KKOP 接管的命令写进来（例如 deop 已由本插件注册），
+#       否则会连 KKOP 自己的命令一起拦掉。
+disabled-native:
+  op: kkopop
+
+# ---- 投票 ----
+vote:
+  # 单次投票的有效时长
+  timeout_ms: 300000
+
+  # 通过所需的最低赞成率
+  min_yes_ratio: 0.7
+
+  # 通过所需的最低票数（D3：默认改为 1，避免小服永远通不过）
+  min_votes: 1
+
+  # 自动下调 min_votes 到不超过"具备资格的人数"（D3）
+  # 例如只有 1 人有资格时，min_votes:2 会自动按 1 处理
+  auto-adjust-min-votes: true
+
+  # 参与投票的最低 rank（D3：默认 0 = 所有在线玩家都能投）
+  eligible-min-rank: 0
+
+  # 发起投票的最低 rank（D2：默认 0 = 所有人可发起，配合冷却防刷屏）
+  # 若觉得新号乱发起骚扰，改成 1
+  min-rank-to-start: 0
+
+  # /kkop gz（服务端确认弹劾）超时后服主仍未裁定的处理（D4）
+  #   reject  视为驳回（默认）
+  #   approve 视为通过
+  #   none    仅失效，不做实质裁定
+  server-confirm-auto-action: reject
+
+  # 是否允许改票（/kkopvote change <yes|no>）
+  allow_change: true
+
+# ---- 弹劾语义（D1）----
+impeach:
+  #   self_promote  发起人自己上位成为 rank1（原行为，默认）
+  #   dethrone      把现任服主拉下台
+  mode: self_promote
+
+  # mode=dethrone 时对现任服主的处置
+  #   demote  降为 rank3 管理员（默认）
+  #   revoke  完全撤销为普通玩家
+  #   puppet  架空为笨服主
+  dethrone-action: demote
+
+  # 弹劾成功后发起人是否上位（进入公示期并最终成为 rank1）
+  promote-requester: true
+
+# ---- 服主 ----
+owner:
+  # 服主任期到期时的处置
+  #   demote   降为 rank3 管理员保留管理权（默认，最安全）
+  #   handover 移交给在线的最高 rank 玩家
+  #   reset    完全撤销变回 rank0
+  expire-action: demote
+
+takeover:
+  conditional:
+    # /kkopsdd 条件接管所需的累计弹劾成功次数
+    min_impeachments: 10
+
+cooldown:
+  impeach_ms: 259200000
+  takeover_ms: 259200000
+  code_validity_ms: 60000
+  confirm_window_ms: 300000
+  public_notice_ms: 259200000
+  admin_duration_ms: 259200000
+  owner_duration_ms: 259200000
+
+# ---- 傀儡授权（D6）----
+# 允许在游戏内使用 /kkopmmmiaomiao 的玩家名单（支持多人）。
+# 用控制台执行 /kkopmme <玩家> 添加，/kkopmme remove <玩家> 移除。
+puppet:
+  allowed-players:
+    []

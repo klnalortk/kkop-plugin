@@ -1,0 +1,38 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow' version '7.1.2'
+}
+
+group = 'com.kkop'
+version = '5.1.0'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'papermc'
+        url = 'https://repo.papermc.io/repository/maven-public/'
+    }
+}
+
+dependencies {
+    compileOnly 'io.papermc.paper:paper-api:1.20.1-R0.1-SNAPSHOT'
+    // paper-api 1.20.1 的编译期传递依赖（javac 解析方法签名需要）
+    compileOnly 'net.kyori:adventure-api:4.14.0'
+    compileOnly 'net.kyori:adventure-key:4.14.0'
+    compileOnly 'net.md-5:bungeecord-chat:1.20-R0.1'
+    implementation 'com.google.code.gson:gson:2.10.1'
+}
+
+compileJava {
+    options.encoding = 'UTF-8'
+}
+
+shadowJar {
+    relocate 'com.google.gson', 'com.kkop.shaded.gson'
+    archiveFileName.set('kkop-plugin.jar')
+}

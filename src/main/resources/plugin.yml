@@ -1,0 +1,104 @@
+name: kkop
+version: 5.1.0
+main: com.kkop.KkopPlugin
+api-version: 1.20
+commands:
+  kkop:
+    description: "\u4e3b\u547d\u4ee4"
+    usage: "/kkop <g|g kz|gz|cc>"
+    permission: kkop.use
+  kkopfet:
+    description: "\u9a8c\u8bc1\u7801\u63a5\u7ba1"
+    usage: "/kkopfet <\u9a8c\u8bc1\u7801|confirm|cancel>"
+    permission: kkop.use
+  kkopvote:
+    description: "\u6295\u7968"
+    usage: "/kkopvote <yes|no>"
+    permission: kkop.use
+  kkops:
+    description: "\u670d\u4e3b\u7ba1\u7406"
+    usage: "/kkops [<\u53d1\u8d77\u8005> <0|1>]"
+    permission: kkop.manage
+  kkopddt:
+    description: "\u7ed9\u4e88\u6743\u9650"
+    usage: "/kkopddt <\u73a9\u5bb6> <1|2|3>"
+    permission: kkop.manage
+  kkopsdd:
+    description: "\u6761\u4ef6\u63a5\u7ba1"
+    usage: "/kkopsdd"
+    permission: kkop.use
+  kkopop:
+    description: "\u66ff\u4ee3\u539f\u7248OP"
+    usage: "/kkopop <\u73a9\u5bb6> <0|1|2|3>"
+    permission: kkop.manage
+  deop:
+    description: "\u5206\u7ea7\u964d\u7ea7"
+    usage: "/deop <\u73a9\u5bb6> <1|2|3|0>"
+    permission: kkop.manage
+  kkdeop:
+    description: "\u670d\u52a1\u7aef\u5265\u593a"
+    usage: "/kkdeop <\u73a9\u5bb6>"
+    permission: kkop.server
+  kklctpop:
+    description: "\u670d\u52a1\u7aef\u7ed9\u4e88\u670d\u4e3b"
+    usage: "/kklctpop <\u73a9\u5bb6>"
+    permission: kkop.server
+  kkTBF:
+    description: "\u81ea\u5b9a\u4e49\u6807\u7b7e"
+    usage: "/kkTBF <\u73a9\u5bb6> <\u6807\u7b7e|remove>"
+    permission: kkop.manage
+  kktptcom:
+    description: "\u63a5\u7ba1\u670d\u52a1\u5668"
+    usage: "/kktptcom <mm|cc>"
+    permission: kkop.use
+  kkhup:
+    description: "\u51b7\u5374\u7ba1\u7406"
+    usage: "/kkhup <\u65f6\u95f4><\u5355\u4f4d> [<item>]"
+    permission: kkop.manage
+  kkopmmmiao:
+    description: "\u5207\u6362\u7b28\u670d\u4e3b"
+    usage: "/kkopmmmiao <\u73a9\u5bb6>"
+    permission: kkop.server
+  kkopmme:
+    description: "\u6807\u8bb0\u67b7\u7a7a\u53ef\u7528\u8005"
+    usage: "/kkopmme <\u73a9\u5bb6>"
+    permission: kkop.server
+  kkopmmmiaomiao:
+    description: "\u67b7\u7a7a\u670d\u4e3b"
+    usage: "/kkopmmmiaomiao <\u73a9\u5bb6>"
+    permission: kkop.puppet
+  kkopinfo:
+    description: "\u8eab\u4efd\u4e0e\u6743\u529b\u7ed3\u6784\u67e5\u8be2"
+    usage: "/kkopinfo [\u73a9\u5bb6]"
+    permission: kkop.use
+  kkopaudit:
+    description: "\u5ba1\u8ba1\u65e5\u5fd7\u67e5\u8be2"
+    usage: "/kkopaudit [n] | find <\u5173\u952e\u5b57> | rotate"
+    permission: kkop.manage
+  kkclear:
+    description: "\u7edf\u4e00\u53bb\u6743\uff08\u652f\u6301\u79bb\u7ebf\uff09"
+    usage: "/kkclear <\u73a9\u5bb6> [rank <0-3>|owner|puppet|tag]"
+    permission: kkop.manage
+  kkopmiao:
+    description: "\u8c03\u620f\u7b28\u670d\u4e3b"
+    usage: "/kkopmiao hh <\u7b28\u670d\u4e3b\u540d>"
+    permission: kkop.manage
+permissions:
+  kkop.use:
+    default: true
+  # P1：以下三项 default 改为 false。
+  # 之前是 op，导致任何普通 OP 都自动拥有 kkop.manage，
+  # 与命令内部"仅有效服主（isOwnerOrAbove）"的判据不一致 ——
+  # 表现为普通 OP 能用 /stop /ban 搞破坏，却用不了 KKOP 自己的管理命令。
+  # 现在只有被 KKOP 授予服主的人（applyOwner）才会拿到这些节点。
+  # v5.0.2：default 改回 op。
+  # v5.0.0 改成 false 会导致 Bukkit 在命令执行前就把 kkopddt / kkopop / deop 等
+  # 命令静默吞掉（表现为"命令消失"），且没有任何提示。
+  # 安全性不依赖这里 —— CommandListener 只看 isOwnerOrAbove，不看本权限节点，
+  # 所以普通 OP 依然执行不了 /stop /op。
+  kkop.manage:
+    default: op
+  kkop.server:
+    default: false
+  kkop.puppet:
+    default: false
