@@ -1,6 +1,6 @@
 ﻿<#
 ============================================================================
-  KKOP v5.1.0  独立构建脚本（不依赖 Gradle / gradlew） —— PowerShell 版
+  KKOP v5.2.0  独立构建脚本（不依赖 Gradle / gradlew） —— PowerShell 版
   适用：Windows PowerShell 5.1 与 PowerShell 7，Bukkit / Arclight 1.20.1
 
   用法：

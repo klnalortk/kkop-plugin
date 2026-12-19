@@ -33,6 +33,7 @@ public class KkopPlugin extends JavaPlugin {
     private TeaseManager teaseManager;
     private Notifier notifier;
     private DisplayUtil displayUtil;
+    private StateMachineTask stateMachineTask;
 
     @Override
     public void onEnable() {
@@ -86,7 +87,8 @@ public class KkopPlugin extends JavaPlugin {
             repository.startAutoFlush(this, flushTicks);
 
             // 状态机定时任务：每 60 秒一次（1200 tick），检查投票/任期
-            new StateMachineTask(this).runTaskTimer(this, 1200L, 1200L);
+            this.stateMachineTask = new StateMachineTask(this);
+            this.stateMachineTask.runTaskTimer(this, 1200L, 1200L);
 
             getLogger().info("[Kkop] v" + getDescription().getVersion() + " \u5df2\u542f\u7528\uff01");
             getLogger().info("[Kkop] \u542f\u52a8\u5b8c\u6210\uff0c\u6240\u6709\u76d1\u542c\u5668\u4e0e\u6307\u4ee4\u5df2\u6ce8\u518c\u3002");
@@ -182,4 +184,5 @@ public class KkopPlugin extends JavaPlugin {
     public TeaseManager getTeaseManager() { return teaseManager; }
     public Notifier getNotifier() { return notifier; }
     public DisplayUtil getDisplayUtil() { return displayUtil; }
+    public StateMachineTask getStateMachineTask() { return stateMachineTask; }
 }

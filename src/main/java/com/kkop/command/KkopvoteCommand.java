@@ -2,6 +2,7 @@ package com.kkop.command;
 
 import com.kkop.KkopPlugin;
 import com.kkop.domain.VoteSession;
+import com.kkop.domain.VoteStatus;
 import com.kkop.domain.VoteType;
 import com.kkop.service.VoteService;
 import org.bukkit.Bukkit;
@@ -69,7 +70,12 @@ public class KkopvoteCommand implements CommandExecutor {
         boolean yes = arg0.equals("yes");
         if (vs.castVote(session.getId(), voter.getUniqueId(), yes)) {
             voter.sendMessage(ChatColor.GREEN + "\u6295\u7968\u6210\u529f\uff1a" + (yes ? ChatColor.GREEN + "\u540c\u610f" : ChatColor.RED + "\u53cd\u5bf9"));
-            showStatus(voter, vs);
+            // v5.2.0：达标后立即结算，投票已不再 PENDING，展示结果提示而不是空状态
+            if (session.getStatus() == VoteStatus.PASSED) {
+                voter.sendMessage(ChatColor.GOLD + "\u2728 \u6295\u7968\u5df2\u8fbe\u6807\uff0c\u7ed3\u679c\u5373\u523b\u751f\u6548\uff01");
+            } else {
+                showStatus(voter, vs);
+            }
         } else {
             if (session.getVotes().containsKey(voter.getUniqueId())) {
                 voter.sendMessage(ChatColor.RED + "\u4f60\u5df2\u7ecf\u6295\u8fc7\u7968\u4e86\u3002"

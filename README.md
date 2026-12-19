@@ -1,4 +1,4 @@
-# KKOP v5.1.0 - 权限 / 弹劾 / 接管插件
+# KKOP v5.2.0 - 权限 / 弹劾 / 接管插件
 
 Minecraft 服务端（Bukkit / Spigot / Paper / Arclight 1.20.1）的治理插件：
 分级权限（rank 0-3）、服主制度（正式服主 / 笨服主）、弹劾投票、验证码与投票接管、
@@ -16,6 +16,15 @@ Minecraft 服务端（Bukkit / Spigot / Paper / Arclight 1.20.1）的治理插�
 - **Tab 补全**：`/kkhup` 第二参数改为冷却项候选；`/kkopaudit`、`/kkopmme` 候选完善
 - **KubeJS 脚本**：版本标注更新为 5.1.0
 - **新增** `.gitignore`、`CHANGELOG-5.1.0.md`
+
+## v5.2.0 功能增强（本仓库整理）
+
+- **投票即时结算**：投票达标后立即应用结果（原实现要等下一次 60 秒状态机巡检）
+- **离线结果补发**：弹劾投票通过时若发起人离线，结果暂存（`outcomeApplied` 持久化），上线时自动补发；投票接管改为支持离线授予
+- **服主任期到期提醒**：进入 `owner.expiry-warning-ms`（默认 10 分钟）窗口后，每 5 分钟给服主发称号 + 聊天提醒
+- **`/kkop bc <消息>`**：服主全服公告，前缀由 `general.broadcast.prefix` 配置（支持 & 颜色码）
+- **`/kkop reload`**：配置热重载 —— 冷却 / 投票 / 广播等设置无需重启即可生效，落盘间隔（`storage.flush-interval-ticks`）同步调整
+- **Tab 补全与帮助**：`/kkop` 候选补充 `bc` / `reload`，帮助文本与 `config.yml` 注释同步更新
 
 ## 架构
 ```

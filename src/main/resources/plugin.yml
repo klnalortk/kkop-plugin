@@ -1,11 +1,11 @@
 name: kkop
-version: 5.1.0
+version: 5.2.0
 main: com.kkop.KkopPlugin
 api-version: 1.20
 commands:
   kkop:
     description: "\u4e3b\u547d\u4ee4"
-    usage: "/kkop <g|g kz|gz|cc>"
+    usage: "/kkop <g|g kz|gz|cc|perm|bc|reload>"
     permission: kkop.use
   kkopfet:
     description: "\u9a8c\u8bc1\u7801\u63a5\u7ba1"

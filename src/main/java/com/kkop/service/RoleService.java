@@ -9,6 +9,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import java.util.Collection;
+import java.util.Map;
 import java.util.UUID;
 
 public class RoleService {
@@ -16,6 +17,9 @@ public class RoleService {
     private final PlayerRepository repo;
     private final PermissionManager pm;
     private final AuditService audit;
+
+    /** v5.2.0：任期到期提醒节流（同一任期每 5 分钟最多提醒一次，避免状态机每 60 秒巡检刷屏） */
+    private final Map<UUID, Long> lastExpiryWarn = new java.util.concurrent.ConcurrentHashMap<>();
 
     public RoleService(KkopPlugin plugin) {
         this.plugin = plugin;
@@ -42,6 +46,7 @@ public class RoleService {
 
     public void grantOwner(UUID uuid, UUID actor, boolean permanent) {
         PlayerIdentity id = plugin.getIdentityService().resolve(uuid);
+        lastExpiryWarn.remove(uuid);
         id.setOwner(true);
         id.setOwnerState(OwnerState.NORMAL);
         id.setTermEnd(permanent ? 0 : System.currentTimeMillis() + plugin.getCooldownManager().getOwnerDuration());
@@ -63,6 +68,7 @@ public class RoleService {
      */
     public void revokeOwner(UUID uuid, UUID actor) {
         PlayerIdentity id = plugin.getIdentityService().resolve(uuid);
+        lastExpiryWarn.remove(uuid);
         id.setOwner(false);
         id.setOwnerState(OwnerState.NORMAL);
         id.setTermEnd(0);
@@ -137,10 +143,38 @@ public class RoleService {
                 finishPublicNotice(id.getUuid());
                 continue;
             }
-            if (id.isEffectiveOwner() && id.isTermExpired()) {
-                handleOwnerExpire(id);
+            if (id.isEffectiveOwner()) {
+                warnTermExpiry(id);
+                if (id.isTermExpired()) {
+                    handleOwnerExpire(id);
+                }
             }
         }
+    }
+
+    /**
+     * v5.2.0：任期到期前提醒。
+     * owner.expiry-warning-ms 控制提前多久开始提醒（默认 10 分钟，0 = 关闭）。
+     * 同一任期每 5 分钟最多提醒一次；重新授予服主后重置。
+     */
+    private void warnTermExpiry(PlayerIdentity id) {
+        long termEnd = id.getTermEnd();
+        if (termEnd <= 0) return;                                    // 永久服主
+        long warningMs = plugin.getConfig().getLong("owner.expiry-warning-ms", 600000L);
+        if (warningMs <= 0) return;
+        long now = System.currentTimeMillis();
+        long remaining = termEnd - now;
+        if (remaining > warningMs || remaining <= 0) return;
+        Long last = lastExpiryWarn.get(id.getUuid());
+        if (last != null && now - last < 300000L) return;
+        lastExpiryWarn.put(id.getUuid(), now);
+        Player p = Bukkit.getPlayer(id.getUuid());
+        if (p == null) return;
+        p.sendMessage("\u00a7e\u23f3 \u4f60\u7684\u670d\u4e3b\u4efb\u671f\u8fd8\u5269 " + CooldownManager.human(remaining)
+            + "\uff0c\u5230\u671f\u540e\u5c06\u6309 owner.expire-action \u5904\u7406\u3002");
+        p.sendTitle("\u00a7e\u670d\u4e3b\u4efb\u671f\u5c06\u5c3d", "\u00a77\u5269\u4f59 " + CooldownManager.human(remaining), 10, 60, 10);
+        plugin.getNotifier().console("\u4efb\u671f\u63d0\u9192: " + Bukkit.getOfflinePlayer(id.getUuid()).getName()
+            + " \u5269\u4f59 " + CooldownManager.human(remaining));
     }
 
     /**

@@ -77,6 +77,19 @@ public class PlayerListener implements Listener {
         // B2 修复：把新上线的合格玩家补进所有进行中的投票资格表，
         // 避免"重启后资格表为空 + 上线的人永远进不去"导致投票系统假死。
         plugin.getVoteService().refreshEligibilityFor(p);
+
+        // v5.2.0：弹劾投票通过时发起人离线，结果在此补发（状态已持久化，重启不丢失）
+        for (com.kkop.domain.VoteSession s : plugin.getRepository().getAllVoteSessions()) {
+            if (s.getRequester().equals(p.getUniqueId())
+                    && s.getType() == com.kkop.domain.VoteType.IMPEACH
+                    && s.getStatus() == com.kkop.domain.VoteStatus.PASSED
+                    && !s.isOutcomeApplied()) {
+                plugin.getNotifier().console("\u8865\u53d1\u79bb\u7ebf\u5f39\u52be\u7ed3\u679c: " + p.getName());
+                plugin.getRoleService().applyImpeachResult(p, s.isPermanent());
+                s.setOutcomeApplied(true);
+                plugin.getRepository().saveVotes();
+            }
+        }
     }
 
     @EventHandler

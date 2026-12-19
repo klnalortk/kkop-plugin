@@ -39,7 +39,7 @@ public class KkopTabCompleter implements TabCompleter {
         switch (name) {
             case "kkop": {
                 if (idx == 1) candidates.addAll(Arrays.asList(
-                        "g", "gz", "cc", "perm", "help"));
+                        "g", "gz", "cc", "perm", "bc", "reload", "help"));
                 else if (idx == 2 && args[0].equalsIgnoreCase("g"))
                     candidates.add("kz");
                 break;

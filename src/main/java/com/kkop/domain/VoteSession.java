@@ -15,6 +15,9 @@ public class VoteSession {
     private final Map<UUID, Boolean> eligibleVoters;
     private final boolean permanent;
 
+    /** v5.2.0：投票结果是否已应用（弹劾通过但发起人离线时，上线后补发） */
+    private boolean outcomeApplied;
+
     public VoteSession(String id, UUID requester, VoteType type, long createdAt, long expiresAt, VoteStatus status, Map<UUID, Boolean> eligibleVoters, boolean permanent) {
         this.id = id;
         this.requester = requester;
@@ -36,4 +39,6 @@ public class VoteSession {
     public Map<UUID, Boolean> getVotes() { return votes; }
     public Map<UUID, Boolean> getEligibleVoters() { return eligibleVoters; }
     public boolean isPermanent() { return permanent; }
+    public boolean isOutcomeApplied() { return outcomeApplied; }
+    public void setOutcomeApplied(boolean b) { this.outcomeApplied = b; }
 }

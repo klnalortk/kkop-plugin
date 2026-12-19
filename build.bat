@@ -1,6 +1,6 @@
 @echo off
 rem ============================================================================
-rem  KKOP v5.1.0  Standalone build script (no Gradle, no gradlew)
+rem  KKOP v5.2.0  Standalone build script (no Gradle, no gradlew)
 rem  For: Bukkit / Arclight 1.20.1, Java 17
 rem
 rem  Usage: double-click, or run "build.bat" in project folder
@@ -35,7 +35,7 @@ set "ADV_URL=https://repo1.maven.org/maven2/net/kyori/adventure-api/%ADV_VER%/ad
 set "ADVKEY_URL=https://repo1.maven.org/maven2/net/kyori/adventure-key/%ADV_VER%/adventure-key-%ADV_VER%.jar"
 set "BUNGEE_URL=https://repo1.maven.org/maven2/net/md-5/bungeecord-chat/1.20-R0.1/bungeecord-chat-1.20-R0.1.jar"
 
-echo [build] KKOP v5.1.0 standalone build
+echo [build] KKOP v5.2.0 standalone build
 echo.
 
 rem ------------------------------------------------------------- 1. Find JDK

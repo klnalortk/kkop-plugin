@@ -64,9 +64,17 @@ public class PlayerRepository {
     /** 是否有待写入的改动 */
     public boolean hasDirty() { return !dirty.isEmpty(); }
 
-    /** 启动周期性落盘任务 */
+    private org.bukkit.scheduler.BukkitTask autoFlushTask;
+
+    /**
+     * 启动周期性落盘任务。
+     * v5.2.0：可重复调用（先取消旧任务），供 /kkop reload 按新配置调整间隔。
+     */
     public void startAutoFlush(KkopPlugin plugin, long intervalTicks) {
-        new BukkitRunnable() {
+        if (autoFlushTask != null) {
+            try { autoFlushTask.cancel(); } catch (Exception ignored) { }
+        }
+        autoFlushTask = new BukkitRunnable() {
             @Override
             public void run() {
                 if (hasDirty()) flushNow();
@@ -163,6 +171,7 @@ public class PlayerRepository {
                 obj.addProperty("expiresAt", s.getExpiresAt());
                 obj.addProperty("status", s.getStatus().name());
                 obj.addProperty("permanent", s.isPermanent());
+                obj.addProperty("outcomeApplied", s.isOutcomeApplied());
                 JsonObject votesObj = new JsonObject();
                 for (Map.Entry<UUID, Boolean> e : s.getVotes().entrySet()) {
                     votesObj.addProperty(e.getKey().toString(), e.getValue());
@@ -214,6 +223,9 @@ public class PlayerRepository {
                         for (Map.Entry<String, JsonElement> e : eligObj.entrySet()) {
                             s.getEligibleVoters().put(UUID.fromString(e.getKey()), e.getValue().getAsBoolean());
                         }
+                    }
+                    if (obj.has("outcomeApplied")) {
+                        s.setOutcomeApplied(obj.get("outcomeApplied").getAsBoolean());
                     }
                     if (s.getStatus() == VoteStatus.PENDING && System.currentTimeMillis() > s.getExpiresAt()) {
                         s.setStatus(VoteStatus.EXPIRED);

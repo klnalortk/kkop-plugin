@@ -29,6 +29,8 @@ public class KkopCommand implements CommandExecutor {
         if (args[0].equalsIgnoreCase("gz")) { return startServerConfirmImpeach(player); }
         if (args[0].equalsIgnoreCase("cc")) { return requestCode(player); }
         if (args[0].equalsIgnoreCase("perm")) { return showPerm(player); }
+        if (args[0].equalsIgnoreCase("bc")) { return ownerBroadcast(player, args); }
+        if (args[0].equalsIgnoreCase("reload")) { return reloadConfig(player); }
 
         player.sendMessage(ChatColor.RED + "\u672a\u77e5\u53c2\u6570\uff0c\u8f93\u5165 /kkop \u67e5\u770b\u7528\u6cd5\u3002");
         return true;
@@ -42,6 +44,8 @@ public class KkopCommand implements CommandExecutor {
         p.sendMessage(ChatColor.AQUA + "  /kkop gz       - \u670d\u52a1\u7aef\u786e\u8ba4\u5f39\u52be \u2192 \u7ba1\u7406\u5458(rank1,\u65f6\u6548)");
         p.sendMessage(ChatColor.AQUA + "  /kkop cc       - \u9a8c\u8bc1\u7801\u63a5\u7ba1(rank3\u4e13\u5c5e)");
         p.sendMessage(ChatColor.AQUA + "  /kkop perm     - \u67e5\u770b\u6743\u9650\u77e9\u9635\uff08\u56db\u6863\u5bf9\u6bd4\uff09");
+        p.sendMessage(ChatColor.AQUA + "  /kkop bc <\u6d88\u606f>  - \u670d\u4e3b\u5168\u670d\u5e7f\u64ad\uff08\u524d\u7f00\u53ef\u914d\uff09");
+        p.sendMessage(ChatColor.AQUA + "  /kkop reload   - \u70ed\u91cd\u8f7d\u914d\u7f6e\uff08\u65e0\u9700\u91cd\u542f\uff09");
         p.sendMessage(ChatColor.GRAY + "  \u5176\u4ed6: /kkopddt /kkopop /kkclear /deop /kkdeop /kkopinfo");
         p.sendMessage(ChatColor.GRAY + "  Tab \u952e\u53ef\u81ea\u52a8\u8865\u5168\u547d\u4ee4\u4e0e\u73a9\u5bb6\u540d");
         if (minRank > 0) {
@@ -196,6 +200,42 @@ public class KkopCommand implements CommandExecutor {
             p.sendMessage(line.toString());
         }
         p.sendMessage(ChatColor.GRAY + "    \u5217\u987a\u5e8f: rank0 rank1 rank2 rank3");
+        return true;
+    }
+
+    /** v5.2.0：服主全服公告，前缀见 general.broadcast.prefix。 */
+    private boolean ownerBroadcast(Player p, String[] args) {
+        if (!plugin.getAuthorizationService().canManage(p)) {
+            p.sendMessage(plugin.getAuthorizationService().denyReason(p)); return true;
+        }
+        if (args.length < 2) {
+            p.sendMessage(ChatColor.YELLOW + "\u7528\u6cd5: /kkop bc <\u6d88\u606f>");
+            return true;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 1; i < args.length; i++) {
+            if (i > 1) sb.append(' ');
+            sb.append(args[i]);
+        }
+        String prefix = plugin.getConfig().getString("general.broadcast.prefix", "&6\u3010\u670d\u4e3b\u516c\u544a\u3011&r ");
+        org.bukkit.Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', prefix) + sb);
+        plugin.getNotifier().console("\u670d\u4e3b\u516c\u544a by " + p.getName() + ": " + sb);
+        plugin.getAuditService().log(p.getUniqueId(), "owner_broadcast", p.getUniqueId(), sb.toString());
+        return true;
+    }
+
+    /** v5.2.0：配置热重载。冷却/投票/广播等设置无需重启即可生效。 */
+    private boolean reloadConfig(Player p) {
+        if (!plugin.getAuthorizationService().canManage(p)) {
+            p.sendMessage(plugin.getAuthorizationService().denyReason(p)); return true;
+        }
+        plugin.reloadConfig();
+        long flushTicks = plugin.getConfig().getLong("storage.flush-interval-ticks", 100L);
+        if (flushTicks < 20L) flushTicks = 20L;
+        plugin.getRepository().startAutoFlush(plugin, flushTicks);
+        p.sendMessage(ChatColor.GREEN + "\u2713 KKOP \u914d\u7f6e\u5df2\u91cd\u8f7d\uff0c\u51b7\u5374/\u6295\u7968/\u5e7f\u64ad\u7b49\u8bbe\u7f6e\u5df2\u751f\u6548\u3002");
+        plugin.getNotifier().console("\u914d\u7f6e\u5df2\u7531 " + p.getName() + " \u91cd\u8f7d\u3002");
+        plugin.getAuditService().log(p.getUniqueId(), "reload_config", p.getUniqueId(), "reloaded");
         return true;
     }
 

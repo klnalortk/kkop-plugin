@@ -155,6 +155,12 @@ public class VoteService {
 
         session.getVotes().put(voter, yes);
         repo.saveVotes();
+        // v5.2.0：达标立即结算（结果统一由 StateMachineTask.applyPassedOutcome 应用），
+        // 不必等下一次 60 秒状态机巡检。
+        if (checkPassed(voteId)) {
+            com.kkop.task.StateMachineTask sm = plugin.getStateMachineTask();
+            if (sm != null) sm.applyPassedOutcome(session);
+        }
         return true;
     }
 

@@ -51,27 +51,53 @@ public class StateMachineTask extends BukkitRunnable {
 
             /* ---------- 正常投票判定 ---------- */
             if (plugin.getVoteService().checkPassed(session.getId())) {
-                plugin.getVoteService().finalizeVote(session.getId(), VoteStatus.PASSED);
-                Player p = Bukkit.getPlayer(session.getRequester());
-                if (p == null) continue;
-
-                p.sendMessage("\u00a7a\u6295\u7968\u901a\u8fc7\uff01");
-                switch (session.getType()) {
-                    case TAKEOVER:
-                        plugin.getRoleService().grantOwner(p.getUniqueId(), null, false);
-                        plugin.getNotifier().announce("\u00a7e\u2728 " + p.getName()
-                            + " \u901a\u8fc7\u6295\u7968\u63a5\u7ba1\uff0c\u6210\u4e3a\u670d\u52a1\u5668\u4e3b\u4eba\uff01");
-                        break;
-                    case IMPEACH:
-                        // D1：弹劾结果统一由 RoleService 处理，支持"自己上位"/"拉现任下台"两种语义
-                        plugin.getRoleService().applyImpeachResult(p, session.isPermanent());
-                        break;
-                    default:
-                        break;
-                }
+                applyPassedOutcome(session);
             }
         }
         plugin.getRoleService().checkAllTerms();
+    }
+
+    /**
+     * v5.2.0：投票达标后的统一结算入口。
+     * 状态机巡检与 /kkopvote 投票成功都会走这里 —— 达标后立即生效，
+     * 不再干等下一次 60 秒巡检。
+     *
+     * 弹劾（IMPEACH）需要发起人在线才能应用结果；若发起人离线，
+     * 结果保持"未应用"状态，待其上线时由 PlayerListener 补发。
+     */
+    public void applyPassedOutcome(VoteSession session) {
+        if (session == null || session.getStatus() != VoteStatus.PENDING) return;
+        plugin.getVoteService().finalizeVote(session.getId(), VoteStatus.PASSED);
+        Player p = Bukkit.getPlayer(session.getRequester());
+        String name = Bukkit.getOfflinePlayer(session.getRequester()).getName();
+
+        switch (session.getType()) {
+            case TAKEOVER:
+                // grantOwner 支持离线身份：离线也能授予，在线时刷新权限与称号
+                plugin.getRoleService().grantOwner(session.getRequester(), null, false);
+                session.setOutcomeApplied(true);
+                plugin.getRepository().saveVotes();
+                plugin.getNotifier().announce("\u00a7e\u2728 " + name
+                    + " \u901a\u8fc7\u6295\u7968\u63a5\u7ba1\uff0c\u6210\u4e3a\u670d\u52a1\u5668\u4e3b\u4eba\uff01");
+                if (p != null) p.sendMessage("\u00a7a\u6295\u7968\u901a\u8fc7\uff01");
+                break;
+            case IMPEACH:
+                if (p == null) {
+                    // 发起人离线：结果暂缓，上线时由 PlayerListener 补发（outcomeApplied=false）
+                    plugin.getNotifier().console("\u5f39\u52be\u6295\u7968\u5df2\u901a\u8fc7\uff0c\u53d1\u8d77\u4eba "
+                        + name + " \u79bb\u7ebf\uff0c\u7ed3\u679c\u5c06\u5728\u5176\u4e0a\u7ebf\u65f6\u8865\u53d1\u3002");
+                    return;
+                }
+                // D1：弹劾结果统一由 RoleService 处理，支持"自己上位"/"拉现任下台"两种语义
+                plugin.getRoleService().applyImpeachResult(p, session.isPermanent());
+                session.setOutcomeApplied(true);
+                plugin.getRepository().saveVotes();
+                break;
+            default:
+                session.setOutcomeApplied(true);
+                plugin.getRepository().saveVotes();
+                break;
+        }
     }
 
     /**
