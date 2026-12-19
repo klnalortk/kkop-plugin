@@ -6,6 +6,7 @@ import com.kkop.listener.PlayerListener;
 import com.kkop.permission.PermissionManager;
 import com.kkop.repository.PlayerRepository;
 import com.kkop.service.*;
+import com.kkop.task.PuppetEffectTask;
 import com.kkop.task.StateMachineTask;
 import com.kkop.util.DisplayUtil;
 import com.kkop.util.Notifier;
@@ -89,6 +90,9 @@ public class KkopPlugin extends JavaPlugin {
             // 状态机定时任务：每 60 秒一次（1200 tick），检查投票/任期
             this.stateMachineTask = new StateMachineTask(this);
             this.stateMachineTask.runTaskTimer(this, 1200L, 1200L);
+
+            // v5.2.1：笨服主紫色气泡特效（每 10 tick 一圈，puppet.effect=false 可关闭）
+            new PuppetEffectTask(this).runTaskTimer(this, 20L, 10L);
 
             getLogger().info("[Kkop] v" + getDescription().getVersion() + " \u5df2\u542f\u7528\uff01");
             getLogger().info("[Kkop] \u542f\u52a8\u5b8c\u6210\uff0c\u6240\u6709\u76d1\u542c\u5668\u4e0e\u6307\u4ee4\u5df2\u6ce8\u518c\u3002");

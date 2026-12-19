@@ -1,4 +1,4 @@
-# KKOP v5.2.0 - 权限 / 弹劾 / 接管插件
+# KKOP v5.2.1 - 权限 / 弹劾 / 接管插件
 
 Minecraft 服务端（Bukkit / Spigot / Paper / Arclight 1.20.1）的治理插件：
 分级权限（rank 0-3）、服主制度（正式服主 / 笨服主）、弹劾投票、验证码与投票接管、
@@ -25,6 +25,13 @@ Minecraft 服务端（Bukkit / Spigot / Paper / Arclight 1.20.1）的治理插�
 - **`/kkop bc <消息>`**：服主全服公告，前缀由 `general.broadcast.prefix` 配置（支持 & 颜色码）
 - **`/kkop reload`**：配置热重载 —— 冷却 / 投票 / 广播等设置无需重启即可生效，落盘间隔（`storage.flush-interval-ticks`）同步调整
 - **Tab 补全与帮助**：`/kkop` 候选补充 `bc` / `reload`，帮助文本与 `config.yml` 注释同步更新
+
+## v5.2.1 笨服主特效（本仓库整理）
+
+- **成就解锁**：服主被架空为笨服主（`/kkopmmmiaomiao` 或弹劾 dethrone-action=puppet）时，触发称号 + 聊天成就提示「被控制的笨服主」
+- **紫色气泡**：笨服主周围持续冒出紫色气泡粒子（SPELL_WITCH + PORTAL），每 0.5 秒一圈，一眼就能认出谁被控制住了
+- **配置开关**：`puppet.effect: false` 可完全关闭（成就与粒子都不显示）
+- 特效由新增的 `PuppetEffectTask` 后台任务驱动，无声音、无伤害、不改游戏状态
 
 ## 架构
 ```

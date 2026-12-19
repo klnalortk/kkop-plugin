@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-#  KKOP v5.2.0  独立构建脚本（不依赖 Gradle / gradlew）
+#  KKOP v5.2.1  独立构建脚本（不依赖 Gradle / gradlew）
 #  适用：Bukkit / Arclight 1.20.1，Java 17
 #
 #  用法：

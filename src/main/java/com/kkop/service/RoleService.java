@@ -108,7 +108,18 @@ public class RoleService {
         // 关键：不能用 applyRank(3) —— rank3 含 bukkit.command.* 会放行 /op，
         // 笨服主一句 /op 自己就能把服主权抢回去，架空形同虚设。
         // applyPuppet 在 rank3 基础上显式否定全部 OP 节点并强制去 OP。
-        if (p != null) { pm.applyPuppet(p); plugin.getDisplayUtil().refresh(p); }
+        if (p != null) {
+            pm.applyPuppet(p);
+            plugin.getDisplayUtil().refresh(p);
+            // v5.2.1：被架空 = 成就解锁，周围持续冒紫色气泡（粒子由 PuppetEffectTask 生成）
+            if (plugin.getConfig().getBoolean("puppet.effect", true)) {
+                p.sendTitle("\u00a76\u2605 \u6210\u5c31\u89e3\u9501 \u2605",
+                    "\u00a75\u88ab\u63a7\u5236\u7684\u7b28\u670d\u4e3b\uff5e\u7d2b\u8272\u6c14\u6ce1\u5c06\u968f\u4f60\u800c\u884c",
+                    10, 70, 20);
+                p.sendMessage("\u00a76\u2605 \u6210\u5c31\u89e3\u9501\uff1a\u88ab\u63a7\u5236\u7684\u7b28\u670d\u4e3b\uff01"
+                    + "\u00a75 \u5468\u56f4\u5c06\u5192\u51fa\u7d2b\u8272\u6c14\u6ce1\uff5e");
+            }
+        }
         audit.log(actor, "puppetize", uuid, "became puppet (op-stripped), originalRank=" + id.getOriginalRank());
     }
 
