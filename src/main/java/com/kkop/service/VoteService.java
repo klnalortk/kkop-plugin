@@ -103,10 +103,15 @@ public class VoteService {
     /* ==================== 投票生命周期 ==================== */
 
     public VoteSession createVote(UUID requester, VoteType type, long durationMs) {
-        return createVote(requester, type, false, durationMs);
+        return createVote(requester, type, false, null, durationMs);
     }
 
     public VoteSession createVote(UUID requester, VoteType type, boolean permanent, long durationMs) {
+        return createVote(requester, type, permanent, null, durationMs);
+    }
+
+    /** v5.3.0：可携带弹劾理由（reason 可为 null） */
+    public VoteSession createVote(UUID requester, VoteType type, boolean permanent, String reason, long durationMs) {
         Map<UUID, Boolean> eligible = buildEligible();
         // 发起人自己不参与自己的投票
         eligible.remove(requester);
@@ -119,7 +124,8 @@ public class VoteService {
             System.currentTimeMillis() + durationMs,
             VoteStatus.PENDING,
             eligible,
-            permanent
+            permanent,
+            reason
         );
         repo.addVoteSession(session);
         repo.saveVotes();

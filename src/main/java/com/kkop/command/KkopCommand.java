@@ -24,9 +24,10 @@ public class KkopCommand implements CommandExecutor {
 
         if (args[0].equalsIgnoreCase("g")) {
             boolean permanent = args.length >= 2 && args[1].equalsIgnoreCase("kz");
-            return startImpeach(player, permanent);
+            int start = permanent ? 2 : 1;
+            return startImpeach(player, permanent, joinReason(args, start));
         }
-        if (args[0].equalsIgnoreCase("gz")) { return startServerConfirmImpeach(player); }
+        if (args[0].equalsIgnoreCase("gz")) { return startServerConfirmImpeach(player, joinReason(args, 1)); }
         if (args[0].equalsIgnoreCase("cc")) { return requestCode(player); }
         if (args[0].equalsIgnoreCase("perm")) { return showPerm(player); }
         if (args[0].equalsIgnoreCase("bc")) { return ownerBroadcast(player, args); }
@@ -42,6 +43,7 @@ public class KkopCommand implements CommandExecutor {
         p.sendMessage(ChatColor.AQUA + "  /kkop g        - \u6295\u7968\u5f39\u52be \u2192 \u7ba1\u7406\u5458(rank1,\u65f6\u6548)");
         p.sendMessage(ChatColor.AQUA + "  /kkop g kz     - \u6c38\u4e45\u5f39\u52be \u2192 \u7ba1\u7406\u5458(rank1,\u6c38\u4e45)");
         p.sendMessage(ChatColor.AQUA + "  /kkop gz       - \u670d\u52a1\u7aef\u786e\u8ba4\u5f39\u52be \u2192 \u7ba1\u7406\u5458(rank1,\u65f6\u6548)");
+        p.sendMessage(ChatColor.GRAY  + "  \u5f39\u52be\u53ef\u9644\u52a0\u7406\u7531: /kkop g \u7406\u7531\u3001/kkop g kz \u7406\u7531\u3001/kkop gz \u7406\u7531");
         p.sendMessage(ChatColor.AQUA + "  /kkop cc       - \u9a8c\u8bc1\u7801\u63a5\u7ba1(rank3\u4e13\u5c5e)");
         p.sendMessage(ChatColor.AQUA + "  /kkop perm     - \u67e5\u770b\u6743\u9650\u77e9\u9635\uff08\u56db\u6863\u5bf9\u6bd4\uff09");
         p.sendMessage(ChatColor.AQUA + "  /kkop bc <\u6d88\u606f>  - \u670d\u4e3b\u5168\u670d\u5e7f\u64ad\uff08\u524d\u7f00\u53ef\u914d\uff09");
@@ -61,7 +63,7 @@ public class KkopCommand implements CommandExecutor {
      *    导致"投票超时"被设成 3 天 —— 投票会挂很久。现在改用 vote.timeout_ms。
      * 3) 之前完全没有冷却检查，现在用 lastVoteAtMs 做真正的冷却。
      */
-    private boolean startImpeach(Player p, boolean permanent) {
+    private boolean startImpeach(Player p, boolean permanent, String reason) {
         PlayerIdentity id = plugin.getIdentityService().resolve(p.getUniqueId());
 
         // 门槛：最低 rank
@@ -89,23 +91,40 @@ public class KkopCommand implements CommandExecutor {
         }
 
         long timeoutMs = plugin.getConfig().getLong("vote.timeout_ms", 300000L);
-        plugin.getVoteService().createVote(p.getUniqueId(), VoteType.IMPEACH, permanent, timeoutMs);
+        plugin.getVoteService().createVote(p.getUniqueId(), VoteType.IMPEACH, permanent, reason, timeoutMs);
 
         id.setLastVoteAtMs(System.currentTimeMillis());
         plugin.getRepository().savePlayer(p.getUniqueId());
 
         p.sendMessage(ChatColor.GREEN + "\u5f39\u52be\u5df2\u53d1\u8d77\uff01\u901a\u8fc7\u540e 3 \u5929\u516c\u793a\u671f \u2192 \u6210\u4e3a\u7ba1\u7406\u5458(rank1)"
             + (permanent ? ChatColor.GOLD + "(\u6c38\u4e45)" : ""));
+        if (reason != null) p.sendMessage(ChatColor.YELLOW + "\u7406\u7531: " + ChatColor.WHITE + reason);
         p.sendMessage(ChatColor.GRAY + "\u6709\u6548\u65f6\u95f4 " + com.kkop.service.CooldownManager.human(timeoutMs));
 
         for (Player pl : org.bukkit.Bukkit.getOnlinePlayers()) {
-            if (!pl.equals(p)) pl.sendMessage(ChatColor.YELLOW + p.getName() + " \u53d1\u8d77\u4e86\u5f39\u52be\uff0c\u7528 /kkopvote yes/no \u6295\u7968");
+            if (!pl.equals(p)) {
+                pl.sendMessage(ChatColor.YELLOW + p.getName() + " \u53d1\u8d77\u4e86\u5f39\u52be\uff0c\u7528 /kkopvote yes/no \u6295\u7968");
+                if (reason != null) pl.sendMessage(ChatColor.GRAY + "  \u7406\u7531: " + reason);
+            }
         }
-        plugin.getNotifier().console("\u5f39\u52be\u5df2\u53d1\u8d77: " + p.getName() + (permanent ? " (\u6c38\u4e45)" : ""));
+
+        // v5.3.0\uff1adethrone \u6a21\u5f0f\u4e0b\u7ed9\u5728\u7ebf\u670d\u4e3b\u53d1\u9192\u76ee\u8b66\u544a
+        if ("dethrone".equalsIgnoreCase(plugin.getConfig().getString("impeach.mode", "self_promote"))) {
+            for (Player pl : org.bukkit.Bukkit.getOnlinePlayers()) {
+                if (plugin.getIdentityService().resolve(pl.getUniqueId()).isEffectiveOwner()) {
+                    pl.sendTitle("\u00a7c\u26a0 \u4f60\u88ab\u5f39\u52be\u4e86\uff01",
+                        "\u00a7e" + p.getName() + " \u53d1\u8d77\u4e86\u5f39\u52be\u6295\u7968" + (reason != null ? "\uff1a" + reason : ""),
+                        10, 80, 20);
+                    pl.sendMessage("\u00a7c\u26a0 " + p.getName() + " \u5bf9\u4f60\u53d1\u8d77\u4e86\u5f39\u52be\u6295\u7968\uff01\u8f93\u5165 /kkopvote no \u53cd\u5bf9\u3002");
+                }
+            }
+        }
+        plugin.getNotifier().console("\u5f39\u52be\u5df2\u53d1\u8d77: " + p.getName() + (permanent ? " (\u6c38\u4e45)" : "")
+            + (reason != null ? " \u7406\u7531: " + reason : ""));
         return true;
     }
 
-    private boolean startServerConfirmImpeach(Player p) {
+    private boolean startServerConfirmImpeach(Player p, String reason) {
         PlayerIdentity id = plugin.getIdentityService().resolve(p.getUniqueId());
 
         int minRank = plugin.getVoteService().minRankToStart();
@@ -127,25 +146,41 @@ public class KkopCommand implements CommandExecutor {
         }
 
         long timeoutMs = plugin.getConfig().getLong("vote.timeout_ms", 300000L);
-        VoteSession s = plugin.getVoteService().createVote(p.getUniqueId(), VoteType.IMPEACH_CONFIRM, false, timeoutMs);
+        VoteSession s = plugin.getVoteService().createVote(p.getUniqueId(), VoteType.IMPEACH_CONFIRM, false, reason, timeoutMs);
         id.setLastVoteAtMs(System.currentTimeMillis());
         plugin.getRepository().savePlayer(p.getUniqueId());
 
         p.sendMessage(ChatColor.GREEN + "\u670d\u52a1\u7aef\u786e\u8ba4\u5f39\u52be\u5df2\u53d1\u8d77\uff0c\u7b49\u5f85\u670d\u4e3b\u4f7f\u7528 /kkops " + p.getName() + " 1 \u786e\u8ba4");
+        if (reason != null) p.sendMessage(ChatColor.YELLOW + "\u7406\u7531: " + ChatColor.WHITE + reason);
         p.sendMessage(ChatColor.GRAY + "\u82e5\u670d\u4e3b\u8d85\u65f6\u672a\u88c1\u5b9a\uff0c\u5c06\u6309\u914d\u7f6e\u81ea\u52a8\u5904\u7406\uff08\u9ed8\u8ba4\u9a73\u56de\uff09\u3002");
 
         boolean notified = false;
         for (Player pl : org.bukkit.Bukkit.getOnlinePlayers()) {
             if (plugin.getIdentityService().resolve(pl.getUniqueId()).isEffectiveOwner()) {
-                pl.sendMessage(ChatColor.GOLD + "[" + p.getName() + "] \u8bf7\u6c42\u5f39\u52be\u786e\u8ba4\uff0c\u8f93\u5165 /kkops " + p.getName() + " 1 \u540c\u610f");
+                pl.sendMessage(ChatColor.GOLD + "[" + p.getName() + "] \u8bf7\u6c42\u5f39\u52be\u786e\u8ba4\uff0c\u8f93\u5165 /kkops " + p.getName() + " 1 \u540c\u610f"
+                    + (reason != null ? ChatColor.GRAY + "\uff08\u7406\u7531: " + reason + "\uff09" : ""));
                 notified = true;
             }
         }
         if (!notified) {
             p.sendMessage(ChatColor.YELLOW + "\u5f53\u524d\u6ca1\u6709\u5728\u7ebf\u670d\u4e3b\uff0c\u8bf7\u6c42\u5c06\u4fdd\u7559\u5230\u670d\u4e3b\u4e0a\u7ebf\u6216\u8d85\u65f6\u4e3a\u6b62\u3002");
         }
-        plugin.getNotifier().console("\u670d\u52a1\u7aef\u786e\u8ba4\u5f39\u52be\u5df2\u53d1\u8d77: " + p.getName() + " (vote " + s.getId().substring(0, 8) + ")");
+        plugin.getNotifier().console("\u670d\u52a1\u7aef\u786e\u8ba4\u5f39\u52be\u5df2\u53d1\u8d77: " + p.getName() + " (vote " + s.getId().substring(0, 8) + ")"
+            + (reason != null ? " \u7406\u7531: " + reason : ""));
         return true;
+    }
+
+    /** v5.3.0\uff1a\u62fc\u63a5\u5f39\u52be\u7406\u7531\uff08\u53ef\u9009\uff0c\u4e0a\u9650 100 \u5b57\uff09 */
+    private String joinReason(String[] args, int from) {
+        if (args.length <= from) return null;
+        StringBuilder sb = new StringBuilder();
+        for (int i = from; i < args.length; i++) {
+            if (i > from) sb.append(' ');
+            sb.append(args[i]);
+        }
+        String r = sb.toString().trim();
+        if (r.isEmpty()) return null;
+        return r.length() > 100 ? r.substring(0, 100) : r;
     }
 
     /**

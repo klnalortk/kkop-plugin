@@ -172,6 +172,7 @@ public class PlayerRepository {
                 obj.addProperty("status", s.getStatus().name());
                 obj.addProperty("permanent", s.isPermanent());
                 obj.addProperty("outcomeApplied", s.isOutcomeApplied());
+                if (s.getReason() != null) obj.addProperty("reason", s.getReason());
                 JsonObject votesObj = new JsonObject();
                 for (Map.Entry<UUID, Boolean> e : s.getVotes().entrySet()) {
                     votesObj.addProperty(e.getKey().toString(), e.getValue());
@@ -210,7 +211,8 @@ public class PlayerRepository {
                         obj.get("expiresAt").getAsLong(),
                         VoteStatus.valueOf(obj.get("status").getAsString()),
                         null,
-                        obj.has("permanent") && obj.get("permanent").getAsBoolean()
+                        obj.has("permanent") && obj.get("permanent").getAsBoolean(),
+                        obj.has("reason") ? obj.get("reason").getAsString() : null
                     );
                     if (obj.has("votes")) {
                         JsonObject votesObj = obj.getAsJsonObject("votes");

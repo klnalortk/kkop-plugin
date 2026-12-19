@@ -39,7 +39,16 @@ public class StateMachineTask extends BukkitRunnable {
                 plugin.getVoteService().finalizeVote(session.getId(), VoteStatus.EXPIRED);
                 Player p = Bukkit.getPlayer(session.getRequester());
                 if (p != null) {
-                    p.sendMessage("\u00a7c\u6295\u7968\u5df2\u8d85\u65f6\uff0c\u8bf7\u91cd\u65b0\u53d1\u8d77\u3002");
+                    // v5.3.0：给发起人"差多少"的明确反馈，而不是干巴巴一句"已超时"
+                    long yes = session.getVotes().values().stream().filter(Boolean::booleanValue).count();
+                    int minVotes = plugin.getVoteService().effectiveMinVotes(session);
+                    if (yes < minVotes) {
+                        p.sendMessage("\u00a7c\u6295\u7968\u5df2\u8d85\u65f6\uff1a\u8fd8\u5dee " + (minVotes - yes)
+                            + " \u5f20\u8d5e\u6210\u7968\uff08\u5f53\u524d " + yes + "/" + minVotes
+                            + "\uff09\uff0c\u8bf7\u91cd\u65b0\u53d1\u8d77\u3002");
+                    } else {
+                        p.sendMessage("\u00a7c\u6295\u7968\u5df2\u8d85\u65f6\uff1a\u8d5e\u6210\u7968\u6570\u591f\u4f46\u8d5e\u6210\u7387\u672a\u8fbe\u6807\uff0c\u8bf7\u91cd\u65b0\u53d1\u8d77\u3002");
+                    }
                 }
                 plugin.getNotifier().console("\u6295\u7968\u8d85\u65f6: " + session.getType()
                     + " \u53d1\u8d77\u4eba " + Bukkit.getOfflinePlayer(session.getRequester()).getName());

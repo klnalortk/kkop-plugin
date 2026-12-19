@@ -1,5 +1,5 @@
 // ============================================================================
-//  kkop.js —— KubeJS 联动脚本（KKOP v5.2.1）
+//  kkop.js —— KubeJS 联动脚本（KKOP v5.3.0）
 //  适用：KubeJS Forge 2001.6.5 + Minecraft 1.20.1
 //  放置位置：kubejs/startup_scripts/kkop.js
 //

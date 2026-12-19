@@ -18,7 +18,10 @@ public class VoteSession {
     /** v5.2.0：投票结果是否已应用（弹劾通过但发起人离线时，上线后补发） */
     private boolean outcomeApplied;
 
-    public VoteSession(String id, UUID requester, VoteType type, long createdAt, long expiresAt, VoteStatus status, Map<UUID, Boolean> eligibleVoters, boolean permanent) {
+    /** v5.3.0：发起弹劾时填写的理由（可为 null） */
+    private String reason;
+
+    public VoteSession(String id, UUID requester, VoteType type, long createdAt, long expiresAt, VoteStatus status, Map<UUID, Boolean> eligibleVoters, boolean permanent, String reason) {
         this.id = id;
         this.requester = requester;
         this.type = type;
@@ -27,6 +30,7 @@ public class VoteSession {
         this.status = status;
         this.eligibleVoters = eligibleVoters != null ? new HashMap<>(eligibleVoters) : new HashMap<>();
         this.permanent = permanent;
+        this.reason = reason;
     }
 
     public String getId() { return id; }
@@ -41,4 +45,6 @@ public class VoteSession {
     public boolean isPermanent() { return permanent; }
     public boolean isOutcomeApplied() { return outcomeApplied; }
     public void setOutcomeApplied(boolean b) { this.outcomeApplied = b; }
+    public String getReason() { return reason; }
+    public void setReason(String r) { this.reason = r; }
 }

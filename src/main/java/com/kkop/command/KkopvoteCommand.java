@@ -1,6 +1,7 @@
 package com.kkop.command;
 
 import com.kkop.KkopPlugin;
+import com.kkop.domain.PlayerIdentity;
 import com.kkop.domain.VoteSession;
 import com.kkop.domain.VoteStatus;
 import com.kkop.domain.VoteType;
@@ -12,7 +13,10 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public class KkopvoteCommand implements CommandExecutor {
@@ -99,29 +103,62 @@ public class KkopvoteCommand implements CommandExecutor {
 
     private void showStatus(Player viewer, VoteService vs) {
         Collection<VoteSession> active = vs.getAllActiveVotes();
-        if (active.isEmpty()) {
-            viewer.sendMessage(ChatColor.YELLOW + "\u5f53\u524d\u6ca1\u6709\u8fdb\u884c\u4e2d\u7684\u6295\u7968\u3002");
-            return;
-        }
         double minRatio = plugin.getConfig().getDouble("vote.min_yes_ratio", 0.7);
 
-        viewer.sendMessage(ChatColor.YELLOW + "\u2501\u2501 \u8fdb\u884c\u4e2d\u7684\u6295\u7968 \u2501\u2501");
-        for (VoteSession s : active) {
-            long yes = s.getVotes().values().stream().filter(Boolean::booleanValue).count();
-            long total = s.getVotes().size();
-            long left = Math.max(0, s.getExpiresAt() - System.currentTimeMillis());
-            String requester = Bukkit.getOfflinePlayer(s.getRequester()).getName();
-            viewer.sendMessage(ChatColor.AQUA + "  \u3010" + describeType(s.getType()) + "\u3011\u53d1\u8d77\u4eba: " + requester);
-            int minVotes = vs.effectiveMinVotes(s);
-            viewer.sendMessage(ChatColor.WHITE + "    \u8d5e\u6210 " + yes + " / \u603b\u7968 " + total
-                + "  \u9700\u6c42: \u2265" + minVotes + "\u7968\u4e14\u8d5e\u6210\u7387\u2265" + (int) (minRatio * 100) + "%");
-            viewer.sendMessage(ChatColor.GRAY + "    \u5269\u4f59: " + com.kkop.service.CooldownManager.human(left)
-                + (s.getType() == VoteType.IMPEACH && s.isPermanent() ? "  [\u6c38\u4e45]" : ""));
-            Boolean mine = s.getVotes().get(viewer.getUniqueId());
-            if (mine != null) {
-                viewer.sendMessage(ChatColor.GREEN + "    \u4f60\u5df2\u6295: " + (mine ? "\u540c\u610f" : "\u53cd\u5bf9"));
-            } else {
-                viewer.sendMessage(ChatColor.GRAY + "    \u4f60\u8fd8\u672a\u6295\u7968\uFF0C\u8f93\u5165 /kkopvote yes \u6216 /kkopvote no");
+        if (active.isEmpty()) {
+            viewer.sendMessage(ChatColor.YELLOW + "\u5f53\u524d\u6ca1\u6709\u8fdb\u884c\u4e2d\u7684\u6295\u7968\u3002");
+        } else {
+            viewer.sendMessage(ChatColor.YELLOW + "\u2501\u2501 \u8fdb\u884c\u4e2d\u7684\u6295\u7968 \u2501\u2501");
+            for (VoteSession s : active) {
+                long yes = s.getVotes().values().stream().filter(Boolean::booleanValue).count();
+                long total = s.getVotes().size();
+                long left = Math.max(0, s.getExpiresAt() - System.currentTimeMillis());
+                String requester = Bukkit.getOfflinePlayer(s.getRequester()).getName();
+                viewer.sendMessage(ChatColor.AQUA + "  \u3010" + describeType(s.getType()) + "\u3011\u53d1\u8d77\u4eba: " + requester);
+                // v5.3.0\uff1a\u663e\u793a\u5f39\u52be\u7406\u7531
+                if (s.getReason() != null && !s.getReason().isEmpty()) {
+                    viewer.sendMessage(ChatColor.YELLOW + "    \u7406\u7531: " + s.getReason());
+                }
+                int minVotes = vs.effectiveMinVotes(s);
+                viewer.sendMessage(ChatColor.WHITE + "    \u8d5e\u6210 " + yes + " / \u603b\u7968 " + total
+                    + "  \u9700\u6c42: \u2265" + minVotes + "\u7968\u4e14\u8d5e\u6210\u7387\u2265" + (int) (minRatio * 100) + "%");
+                viewer.sendMessage(ChatColor.GRAY + "    \u5269\u4f59: " + com.kkop.service.CooldownManager.human(left)
+                    + (s.getType() == VoteType.IMPEACH && s.isPermanent() ? "  [\u6c38\u4e45]" : ""));
+                Boolean mine = s.getVotes().get(viewer.getUniqueId());
+                if (mine != null) {
+                    viewer.sendMessage(ChatColor.GREEN + "    \u4f60\u5df2\u6295: " + (mine ? "\u540c\u610f" : "\u53cd\u5bf9"));
+                } else {
+                    viewer.sendMessage(ChatColor.GRAY + "    \u4f60\u8fd8\u672a\u6295\u7968\uFF0C\u8f93\u5165 /kkopvote yes \u6216 /kkopvote no");
+                }
+                // v5.3.0\uff1a\u53d1\u8d77\u4eba\u53ef\u89c1\u672a\u6295\u7968\u540d\u5355\uff08\u65b9\u4fbf\u50ac\u7968\uff09
+                if (s.getRequester().equals(viewer.getUniqueId())) {
+                    List<String> pending = new ArrayList<>();
+                    for (Map.Entry<UUID, Boolean> e : s.getEligibleVoters().entrySet()) {
+                        if (!s.getVotes().containsKey(e.getKey())) {
+                            Player pl = Bukkit.getPlayer(e.getKey());
+                            if (pl != null) pending.add(pl.getName());
+                        }
+                    }
+                    if (!pending.isEmpty()) {
+                        viewer.sendMessage(ChatColor.GRAY + "    \u5c1a\u672a\u6295\u7968: " + String.join(", ", pending));
+                    }
+                }
+            }
+        }
+
+        // v5.3.0\uff1a\u516c\u793a\u671f\u73a9\u5bb6\u516c\u5f00\u53ef\u89c1\uff08\u8c01\u5373\u5c06\u4e0a\u4f4d rank1\uff09
+        List<PlayerIdentity> noticed = new ArrayList<>();
+        for (PlayerIdentity id : plugin.getRepository().getAllIdentities()) {
+            if (id.getNoticeEnd() > 0 && !id.isNoticeFinished()) noticed.add(id);
+        }
+        if (!noticed.isEmpty()) {
+            viewer.sendMessage(ChatColor.LIGHT_PURPLE + "\u2501\u2501 \u516c\u793a\u671f\u73a9\u5bb6 \u2501\u2501");
+            for (PlayerIdentity id : noticed) {
+                String n = Bukkit.getOfflinePlayer(id.getUuid()).getName();
+                long left = Math.max(0, id.getNoticeEnd() - System.currentTimeMillis());
+                viewer.sendMessage(ChatColor.AQUA + "  " + n
+                    + ChatColor.GRAY + "  \u5269\u4f59 " + com.kkop.service.CooldownManager.human(left)
+                    + " \u540e\u4e0a\u4f4d rank1" + (id.isNoticePermanent() ? ChatColor.GOLD + " [\u6c38\u4e45]" : ""));
             }
         }
     }
